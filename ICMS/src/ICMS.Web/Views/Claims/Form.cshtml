@@ -1,0 +1,67 @@
+@model ClaimFormViewModel
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Edit Draft Claim" : "New Reimbursement Claim";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card card-stat bg-white p-4">
+            <h4 class="mb-1">@ViewData["Title"]</h4>
+            <p class="text-muted small mb-4">Save as a draft or submit directly with a supporting receipt for automated validation.</p>
+
+            <form asp-action="@(isEdit ? "Edit" : "Create")" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="PolicyId" class="form-label"></label>
+                        <select asp-for="PolicyId" asp-items="ViewBag.Policies" class="form-select"></select>
+                        <span asp-validation-for="PolicyId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ClaimReference" class="form-label"></label>
+                        <input asp-for="ClaimReference" class="form-control" />
+                        <span asp-validation-for="ClaimReference" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="IncidentDate" class="form-label"></label>
+                        <input asp-for="IncidentDate" class="form-control" />
+                        <span asp-validation-for="IncidentDate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ClaimAmount" class="form-label"></label>
+                        <input asp-for="ClaimAmount" class="form-control" />
+                        <span asp-validation-for="ClaimAmount" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Brief summary of expenses or medical visit..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="SupportingDocument" class="form-label"></label>
+                        <input asp-for="SupportingDocument" type="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg" />
+                        @if (!string.IsNullOrWhiteSpace(Model.ExistingDocumentName))
+                        {
+                            <div class="form-text">Current uploaded file: <strong>@Model.ExistingDocumentName</strong></div>
+                        }
+                        <span asp-validation-for="SupportingDocument" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex flex-wrap gap-2">
+                    <button type="submit" name="ActionType" value="Draft" class="btn btn-outline-primary">Save as Draft</button>
+                    <button type="submit" name="ActionType" value="Submit" class="btn btn-success">Submit Claim</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary ms-auto">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

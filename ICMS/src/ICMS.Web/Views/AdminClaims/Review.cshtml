@@ -1,0 +1,132 @@
+@model AdminClaimReviewViewModel
+@{
+    var claim = Model.Claim;
+    ViewData["Title"] = $"Review Claim {claim.ClaimReference}";
+    var canDecide = claim.Status is ClaimStatus.PendingReview or ClaimStatus.Submitted;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">Review Claim @claim.ClaimReference <partial name="_StatusBadge" model="claim.Status" /></h3>
+        <div class="text-muted small">
+            Claimant: <strong>@claim.User?.FullName</strong> (@claim.User?.Email) &bull;
+            Policy: <strong>@claim.Policy?.PolicyNumber</strong> (Remaining: ₹@claim.Policy?.RemainingLimit.ToString("N2"))
+        </div>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Queue</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card card-stat bg-white p-4 mb-4">
+            <h5 class="mb-3">Claim &amp; Validation Summary</h5>
+            <dl class="row mb-0">
+                <dt class="col-sm-5">Incident Date</dt>
+                <dd class="col-sm-7">@claim.IncidentDate.ToString("yyyy-MM-dd")</dd>
+
+                <dt class="col-sm-5">Claim Amount</dt>
+                <dd class="col-sm-7 fw-bold">₹@claim.ClaimAmount.ToString("N2")</dd>
+
+                <dt class="col-sm-5">Approved Amount</dt>
+                <dd class="col-sm-7 text-success fw-bold">@(claim.ApprovedAmount.HasValue ? $"₹{claim.ApprovedAmount.Value:N2}" : "—")</dd>
+
+                <dt class="col-sm-5">Pipeline Status</dt>
+                <dd class="col-sm-7"><span class="badge bg-light text-dark border">@claim.ProcessingStatus</span></dd>
+
+                <dt class="col-sm-5">Submission ID</dt>
+                <dd class="col-sm-7"><code>@(claim.SubmissionId ?? "—")</code></dd>
+
+                <dt class="col-sm-5">Decision Reason</dt>
+                <dd class="col-sm-7">@(claim.DecisionReason ?? "—")</dd>
+
+                @if (!string.IsNullOrWhiteSpace(claim.PolicyholderResponseNote))
+                {
+                    <dt class="col-sm-5">Claimant Response</dt>
+                    <dd class="col-sm-7 text-primary">@claim.PolicyholderResponseNote</dd>
+                }
+
+                <dt class="col-sm-5">Evidence File</dt>
+                <dd class="col-sm-7">
+                    @if (!string.IsNullOrWhiteSpace(claim.SupportingDocumentBlobPath))
+                    {
+                        <a asp-action="DownloadEvidence" asp-route-id="@claim.Id" class="btn btn-sm btn-outline-primary">
+                            Download @claim.SupportingDocumentName
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="text-muted">None</span>
+                    }
+                </dd>
+            </dl>
+        </div>
+
+        <div class="card card-stat bg-white p-4">
+            <h5 class="mb-3">Assign Reviewer</h5>
+            <form asp-action="AssignReviewer" method="post" class="d-flex gap-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@claim.Id" />
+                <input type="text" name="assignedReviewer" value="@Model.AssignedReviewer" class="form-control" placeholder="Reviewer name or admin email" />
+                <button type="submit" class="btn btn-outline-primary">Assign</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        @if (canDecide)
+        {
+            <div class="card card-stat bg-white p-4 mb-4">
+                <h5 class="mb-3">Approve Claim (Atomic Coverage Deduction)</h5>
+                <form asp-action="Approve" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@claim.Id" />
+                    <div class="mb-3">
+                        <label class="form-label">Approved Amount (₹)</label>
+                        <input type="number" step="0.01" name="approvedAmount" value="@Model.ApprovedAmount" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Approval Reason / Note</label>
+                        <input type="text" name="decisionReason" class="form-control" placeholder="Verified receipt and policy limits." />
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Approve &amp; Deduct Policy Coverage</button>
+                </form>
+
+                <hr />
+
+                <h6 class="text-danger mb-2">Reject Claim</h6>
+                <form asp-action="Reject" method="post" class="mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@claim.Id" />
+                    <div class="input-group">
+                        <input type="text" name="decisionReason" class="form-control" placeholder="Rejection reason (required)" required />
+                        <button type="submit" class="btn btn-danger">Reject</button>
+                    </div>
+                </form>
+
+                <h6 class="text-warning mb-2">Request Corrected Document</h6>
+                <form asp-action="RequestCorrection" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@claim.Id" />
+                    <div class="input-group">
+                        <input type="text" name="correctionRequestNote" class="form-control" placeholder="Specify missing or blurry receipt details..." required />
+                        <button type="submit" class="btn btn-warning">Request Correction</button>
+                    </div>
+                </form>
+            </div>
+        }
+
+        <div class="card card-stat bg-white p-4">
+            <h5 class="mb-3">Audit Trail</h5>
+            <ul class="list-unstyled audit-timeline mb-0">
+                @foreach (var log in claim.AuditLogs)
+                {
+                    <li>
+                        <div class="fw-semibold small">@log.Action <span class="text-muted fw-normal">(@log.ActorEmail)</span></div>
+                        <div class="small">@log.Notes</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">@log.CreatedAtUtc.ToString("dd MMM yyyy HH:mm:ss") UTC</div>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

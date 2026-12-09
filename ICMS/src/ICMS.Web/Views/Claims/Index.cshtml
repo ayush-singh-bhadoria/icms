@@ -1,0 +1,64 @@
+@model List<Claim>
+@{
+    ViewData["Title"] = "My Claims";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">My Claims &amp; History</h3>
+    <a asp-action="Create" class="btn btn-primary">+ Create / Submit Claim</a>
+</div>
+
+<div class="card card-stat bg-white">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Reference</th>
+                    <th>Policy</th>
+                    <th>Incident Date</th>
+                    <th>Claimed</th>
+                    <th>Approved</th>
+                    <th>Status</th>
+                    <th>Pipeline</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">You have not created any claims yet.</td></tr>
+                }
+                else
+                {
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.ClaimReference</td>
+                            <td>@c.Policy?.PolicyNumber</td>
+                            <td>@c.IncidentDate.ToString("yyyy-MM-dd")</td>
+                            <td>₹@c.ClaimAmount.ToString("N2")</td>
+                            <td class="fw-semibold text-success">@(c.ApprovedAmount.HasValue ? $"₹{c.ApprovedAmount.Value:N2}" : "—")</td>
+                            <td><partial name="_StatusBadge" model="c.Status" /></td>
+                            <td><span class="badge bg-light text-dark border">@c.ProcessingStatus</span></td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Track</a>
+                                @if (c.Status == ClaimStatus.Draft)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                    <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline" data-confirm="Delete draft claim @c.ClaimReference?">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                }
+                                @if (c.Status == ClaimStatus.CorrectionRequested)
+                                {
+                                    <a asp-action="RespondCorrection" asp-route-id="@c.Id" class="btn btn-sm btn-warning">Upload Correction</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

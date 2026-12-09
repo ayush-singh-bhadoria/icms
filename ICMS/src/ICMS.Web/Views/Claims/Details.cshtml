@@ -1,0 +1,97 @@
+@model Claim
+@{
+    ViewData["Title"] = $"Claim {Model.ClaimReference}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">Claim @Model.ClaimReference <partial name="_StatusBadge" model="Model.Status" /></h3>
+        <div class="text-muted small">Policy: <strong>@Model.Policy?.PolicyNumber</strong> (@Model.Policy?.PolicyType?.Name)</div>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to My Claims</a>
+</div>
+
+@if (Model.Status == ClaimStatus.CorrectionRequested)
+{
+    <div class="alert alert-warning d-flex justify-content-between align-items-center">
+        <div>
+            <strong>Corrected Document Requested:</strong> @Model.CorrectionRequestNote
+        </div>
+        <a asp-action="RespondCorrection" asp-route-id="@Model.Id" class="btn btn-warning btn-sm fw-semibold">Respond &amp; Upload</a>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card card-stat bg-white p-4 mb-4">
+            <h5 class="mb-3">Claim Details</h5>
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Incident Date</dt>
+                <dd class="col-sm-8">@Model.IncidentDate.ToString("yyyy-MM-dd")</dd>
+
+                <dt class="col-sm-4">Claimed Amount</dt>
+                <dd class="col-sm-8">₹@Model.ClaimAmount.ToString("N2")</dd>
+
+                <dt class="col-sm-4">Approved Amount</dt>
+                <dd class="col-sm-8 fw-bold text-success">@(Model.ApprovedAmount.HasValue ? $"₹{Model.ApprovedAmount.Value:N2}" : "Pending")</dd>
+
+                <dt class="col-sm-4">Processing Status</dt>
+                <dd class="col-sm-8"><span class="badge bg-light text-dark border">@Model.ProcessingStatus</span></dd>
+
+                <dt class="col-sm-4">Submission ID</dt>
+                <dd class="col-sm-8"><code>@(Model.SubmissionId ?? "Not yet submitted")</code></dd>
+
+                <dt class="col-sm-4">Assigned Reviewer</dt>
+                <dd class="col-sm-8">@(Model.AssignedReviewer ?? "Unassigned")</dd>
+
+                <dt class="col-sm-4">Decision / Reason</dt>
+                <dd class="col-sm-8">@(Model.DecisionReason ?? "—")</dd>
+
+                <dt class="col-sm-4">Description</dt>
+                <dd class="col-sm-8">@(Model.Description ?? "—")</dd>
+
+                <dt class="col-sm-4">Supporting Evidence</dt>
+                <dd class="col-sm-8">
+                    @if (!string.IsNullOrWhiteSpace(Model.SupportingDocumentBlobPath))
+                    {
+                        <a asp-action="DownloadEvidence" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                            Download @Model.SupportingDocumentName
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="text-muted">None uploaded</span>
+                    }
+                </dd>
+            </dl>
+
+            @if (Model.Status == ClaimStatus.Draft)
+            {
+                <hr />
+                <div class="d-flex gap-2">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit Draft</a>
+                    <form asp-action="Submit" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-success">Submit Claim Now</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card card-stat bg-white p-4">
+            <h5 class="mb-3">Audit &amp; Processing Timeline</h5>
+            <ul class="list-unstyled audit-timeline mb-0">
+                @foreach (var log in Model.AuditLogs)
+                {
+                    <li>
+                        <div class="fw-semibold small">@log.Action <span class="text-muted fw-normal">by @log.ActorEmail</span></div>
+                        <div class="small">@log.Notes</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">@log.CreatedAtUtc.ToString("dd MMM yyyy HH:mm:ss") UTC</div>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

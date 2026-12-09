@@ -1,0 +1,47 @@
+@model ClaimCorrectionResponseViewModel
+@{
+    ViewData["Title"] = "Respond to Correction Request";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card card-stat bg-white p-4">
+            <h4 class="mb-1">Upload Corrected Document</h4>
+            <p class="text-muted small mb-3">Claim <strong>@Model.ClaimReference</strong> (Policy @Model.PolicyNumber)</p>
+
+            @if (!string.IsNullOrWhiteSpace(Model.CorrectionRequestNote))
+            {
+                <div class="alert alert-warning small">
+                    <strong>Admin Note:</strong> @Model.CorrectionRequestNote
+                </div>
+            }
+
+            <form asp-action="RespondCorrection" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="ClaimId" />
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="CorrectedDocument" class="form-label"></label>
+                    <input asp-for="CorrectedDocument" type="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg" />
+                    <span asp-validation-for="CorrectedDocument" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="ResponseNote" class="form-label"></label>
+                    <textarea asp-for="ResponseNote" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="ResponseNote" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-warning fw-semibold">Resubmit with Corrected Document</button>
+                    <a asp-action="Details" asp-route-id="@Model.ClaimId" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

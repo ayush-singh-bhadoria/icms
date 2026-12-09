@@ -1,0 +1,50 @@
+@model List<Policy>
+@{
+    ViewData["Title"] = "My Policies";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">My Assigned Policies</h3>
+    <a asp-controller="Claims" asp-action="Create" class="btn btn-primary">+ Submit Claim</a>
+</div>
+
+<div class="card card-stat bg-white">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Policy #</th>
+                    <th>Policy Type</th>
+                    <th>Total Limit</th>
+                    <th>Remaining Claim Limit</th>
+                    <th>Coverage Period</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@p.PolicyNumber</td>
+                        <td>@p.PolicyType?.Name</td>
+                        <td>₹@p.TotalLimit.ToString("N2")</td>
+                        <td class="fw-bold text-success">₹@p.RemainingLimit.ToString("N2")</td>
+                        <td>@p.StartDate.ToString("dd MMM yyyy") – @p.EndDate.ToString("dd MMM yyyy")</td>
+                        <td>
+                            <span class="badge @(p.IsActive ? "bg-success" : "bg-secondary")">
+                                @(p.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            @if (p.IsActive)
+                            {
+                                <a asp-controller="Claims" asp-action="Create" asp-route-policyId="@p.Id" class="btn btn-sm btn-outline-primary">Create Claim</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

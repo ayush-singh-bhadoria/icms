@@ -1,0 +1,43 @@
+@model List<AppUser>
+@{
+    ViewData["Title"] = "User Accounts";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Claimant &amp; Admin Accounts</h3>
+    <a asp-action="Create" class="btn btn-primary">+ Add Account</a>
+</div>
+
+<div class="card card-stat bg-white">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Policies</th>
+                    <th>Claims</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@u.FullName</td>
+                        <td>@u.Email</td>
+                        <td><span class="badge @(u.Role == UserRole.ClaimsAdmin ? "bg-primary" : "bg-info text-dark")">@u.Role</span></td>
+                        <td>@u.Policies.Count</td>
+                        <td>@u.Claims.Count</td>
+                        <td><span class="badge @(u.IsActive ? "bg-success" : "bg-secondary")">@(u.IsActive ? "Active" : "Disabled")</span></td>
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

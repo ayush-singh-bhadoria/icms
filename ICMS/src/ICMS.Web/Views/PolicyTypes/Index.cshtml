@@ -1,0 +1,52 @@
+@model List<PolicyType>
+@{
+    ViewData["Title"] = "Policy Types";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Policy Types</h3>
+    <a asp-action="Create" class="btn btn-primary">+ Add Policy Type</a>
+</div>
+
+<div class="card card-stat bg-white">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Code</th>
+                    <th>Name</th>
+                    <th>Default Limit</th>
+                    <th>Policies</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var pt in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@pt.Code</td>
+                        <td>
+                            <div>@pt.Name</div>
+                            <small class="text-muted">@pt.Description</small>
+                        </td>
+                        <td>₹@pt.DefaultCoverageLimit.ToString("N2")</td>
+                        <td>@pt.Policies.Count</td>
+                        <td>
+                            <span class="badge @(pt.IsActive ? "bg-success" : "bg-secondary")">
+                                @(pt.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@pt.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <form asp-action="Delete" asp-route-id="@pt.Id" method="post" class="d-inline" data-confirm="Delete policy type @pt.Code?">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

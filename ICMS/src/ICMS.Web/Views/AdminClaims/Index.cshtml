@@ -1,0 +1,61 @@
+@model List<Claim>
+@{
+    ViewData["Title"] = "Claims Review Queue";
+    ClaimStatus? selected = ViewBag.SelectedStatus;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Claims Review Queue</h3>
+    <form method="get" class="d-flex gap-2">
+        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Submitted Claims</option>
+            @foreach (ClaimStatus st in Enum.GetValues(typeof(ClaimStatus)))
+            {
+                <option value="@st" selected="@(selected == st)">@st</option>
+            }
+        </select>
+    </form>
+</div>
+
+<div class="card card-stat bg-white">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Reference</th>
+                    <th>Policy</th>
+                    <th>Claimant</th>
+                    <th>Incident Date</th>
+                    <th>Amount</th>
+                    <th>Reviewer</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">No claims match the selected filter.</td></tr>
+                }
+                else
+                {
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.ClaimReference</td>
+                            <td>@c.Policy?.PolicyNumber</td>
+                            <td>@c.User?.FullName</td>
+                            <td>@c.IncidentDate.ToString("yyyy-MM-dd")</td>
+                            <td>₹@c.ClaimAmount.ToString("N2")</td>
+                            <td>@(c.AssignedReviewer ?? "Unassigned")</td>
+                            <td><partial name="_StatusBadge" model="c.Status" /></td>
+                            <td class="text-end">
+                                <a asp-action="Review" asp-route-id="@c.Id" class="btn btn-sm btn-primary">Review / Decide</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

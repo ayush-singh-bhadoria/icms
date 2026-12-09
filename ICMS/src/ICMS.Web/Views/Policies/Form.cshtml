@@ -1,0 +1,71 @@
+@model PolicyFormViewModel
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Edit Policy" : "Assign Policy";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card card-stat bg-white p-4">
+            <h4 class="mb-3">@ViewData["Title"]</h4>
+            <form asp-action="@(isEdit ? "Edit" : "Create")" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="PolicyNumber" class="form-label"></label>
+                        <input asp-for="PolicyNumber" class="form-control" placeholder="P-205" />
+                        <span asp-validation-for="PolicyNumber" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PolicyTypeId" class="form-label"></label>
+                        <select asp-for="PolicyTypeId" asp-items="ViewBag.PolicyTypes" class="form-select"></select>
+                        <span asp-validation-for="PolicyTypeId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="UserId" class="form-label"></label>
+                        <select asp-for="UserId" asp-items="ViewBag.Policyholders" class="form-select"></select>
+                        <span asp-validation-for="UserId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="TotalLimit" class="form-label"></label>
+                        <input asp-for="TotalLimit" class="form-control" />
+                        <span asp-validation-for="TotalLimit" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="RemainingLimit" class="form-label"></label>
+                        <input asp-for="RemainingLimit" class="form-control" />
+                        <span asp-validation-for="RemainingLimit" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label"></label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="StartDate" class="form-label"></label>
+                        <input asp-for="StartDate" class="form-control" />
+                        <span asp-validation-for="StartDate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="EndDate" class="form-label"></label>
+                        <input asp-for="EndDate" class="form-control" />
+                        <span asp-validation-for="EndDate" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Save Policy</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

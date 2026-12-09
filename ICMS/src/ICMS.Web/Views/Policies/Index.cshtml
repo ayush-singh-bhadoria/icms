@@ -1,0 +1,56 @@
+@model List<Policy>
+@{
+    ViewData["Title"] = "Policies";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Policy Records &amp; Assignments</h3>
+    <a asp-action="Create" class="btn btn-primary">+ Assign New Policy</a>
+</div>
+
+<div class="card card-stat bg-white">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Policy #</th>
+                    <th>Type</th>
+                    <th>Policyholder</th>
+                    <th>Total Limit</th>
+                    <th>Remaining</th>
+                    <th>Validity</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@p.PolicyNumber</td>
+                        <td>@p.PolicyType?.Name</td>
+                        <td>
+                            <div>@p.User?.FullName</div>
+                            <small class="text-muted">@p.User?.Email</small>
+                        </td>
+                        <td>₹@p.TotalLimit.ToString("N2")</td>
+                        <td class="fw-semibold text-success">₹@p.RemainingLimit.ToString("N2")</td>
+                        <td class="small">@p.StartDate.ToString("yyyy-MM-dd") to @p.EndDate.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <span class="badge @(p.IsActive ? "bg-success" : "bg-secondary")">
+                                @(p.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline" data-confirm="Delete policy @p.PolicyNumber?">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

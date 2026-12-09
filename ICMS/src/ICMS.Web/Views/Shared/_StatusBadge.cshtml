@@ -1,0 +1,14 @@
+@model ICMS.Core.Enums.ClaimStatus
+@{
+    var (cls, label) = Model switch
+    {
+        ClaimStatus.Draft => ("bg-secondary", "Draft"),
+        ClaimStatus.Submitted => ("bg-info text-dark", "Submitted"),
+        ClaimStatus.PendingReview => ("bg-warning text-dark", "Pending Review"),
+        ClaimStatus.CorrectionRequested => ("bg-orange text-white", "Correction Requested"),
+        ClaimStatus.Approved => ("bg-success", "Approved"),
+        ClaimStatus.Rejected => ("bg-danger", "Rejected"),
+        _ => ("bg-dark", Model.ToString())
+    };
+}
+<span class="badge @cls">@label</span>
