@@ -1,0 +1,142 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "functionProcessClaimUrl": {
+      "type": "string",
+      "defaultValue": "https://<YOUR-FUNC-APP>.azurewebsites.net/api/claims/process"
+    },
+    "functionKey": {
+      "type": "securestring",
+      "defaultValue": "<SET-VIA-AZURE-PORTAL-OR-KEYVAULT>"
+    },
+    "notificationWebhookOrInbox": {
+      "type": "string",
+      "defaultValue": "https://<YOUR-WEB-APP>.azurewebsites.net/api/notifications/webhook"
+    }
+  },
+  "triggers": {
+    "When_a_BlobCreated_Event_Grid_event_occurs": {
+      "type": "Request",
+      "kind": "Http",
+      "inputs": {
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "eventType": { "type": "string" },
+              "subject": { "type": "string" },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "url": { "type": "string" },
+                  "api": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "Subscribed to Event Grid BlobCreated filtered to /blobServices/default/containers/icms-claims/blobs/requests/"
+    }
+  },
+  "actions": {
+    "For_each_EventGrid_Event": {
+      "type": "Foreach",
+      "foreach": "@triggerBody()",
+      "actions": {
+        "Condition_Is_Request_Json_Blob": {
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@items('For_each_EventGrid_Event')?['eventType']",
+                  "Microsoft.Storage.BlobCreated"
+                ]
+              },
+              {
+                "contains": [
+                  "@items('For_each_EventGrid_Event')?['subject']",
+                  "/blobs/requests/"
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Invoke_Azure_Function_Validate_And_Persist": {
+              "type": "Http",
+              "inputs": {
+                "method": "POST",
+                "uri": "@parameters('functionProcessClaimUrl')",
+                "headers": {
+                  "Content-Type": "application/json",
+                  "x-functions-key": "@parameters('functionKey')"
+                },
+                "body": {
+                  "blobUrl": "@items('For_each_EventGrid_Event')?['data']?['url']",
+                  "subject": "@items('For_each_EventGrid_Event')?['subject']",
+                  "eventId": "@items('For_each_EventGrid_Event')?['id']"
+                }
+              }
+            },
+            "Condition_Validation_Outcome": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@body('Invoke_Azure_Function_Validate_And_Persist')?['isEligible']",
+                  true
+                ]
+              },
+              "actions": {
+                "Send_Success_Notification": {
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('notificationWebhookOrInbox')",
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "body": {
+                      "claimId": "@body('Invoke_Azure_Function_Validate_And_Persist')?['claimId']",
+                      "submissionId": "@body('Invoke_Azure_Function_Validate_And_Persist')?['submissionId']",
+                      "status": "PendingReview",
+                      "message": "@body('Invoke_Azure_Function_Validate_And_Persist')?['message']"
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Send_Rejection_Notification": {
+                    "type": "Http",
+                    "inputs": {
+                      "method": "POST",
+                      "uri": "@parameters('notificationWebhookOrInbox')",
+                      "headers": {
+                        "Content-Type": "application/json"
+                      },
+                      "body": {
+                        "claimId": "@body('Invoke_Azure_Function_Validate_And_Persist')?['claimId']",
+                        "submissionId": "@body('Invoke_Azure_Function_Validate_And_Persist')?['submissionId']",
+                        "status": "Rejected",
+                        "message": "@body('Invoke_Azure_Function_Validate_And_Persist')?['reason']"
+                      }
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Invoke_Azure_Function_Validate_And_Persist": [
+                  "Succeeded"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
